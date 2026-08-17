@@ -10,7 +10,9 @@ import {
   SkipForward,
   Volume2,
   ChevronUp,
+  X,
 } from "lucide-react";
+
 import { usePlayerStore } from "@/store/usePlayerStore";
 import { NowPlayingExpanded } from "@/components/NowPlayingExpanded";
 import { QueuePanel } from "@/components/QueuePanel";
@@ -38,12 +40,14 @@ export function Player() {
   const [isSeeking, setIsSeeking] = useState(false);
   const [isExpandedOpen, setIsExpandedOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
+  const [isPlayerVisible, setIsPlayerVisible] = useState(true);
 
   const currentVideo = queue[currentIndex];
 
   // =========================================================
   // LOAD YOUTUBE IFRAME API
   // =========================================================
+
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -73,21 +77,15 @@ export function Player() {
             },
 
             events: {
-              // PLAYER READY
               onReady: (event) => {
                 event.target.setVolume(volume);
-
                 setReady(true);
               },
 
-              // PLAYER STATE CHANGE
               onStateChange: (event) => {
                 const YTState = window.YT?.PlayerState;
 
-                // BUFFERING
-                if (
-                  event.data === YTState?.BUFFERING
-                ) {
+                if (event.data === YTState?.BUFFERING) {
                   setIsBuffering(true);
                   return;
                 }
@@ -95,14 +93,12 @@ export function Player() {
                 setIsBuffering(false);
 
                 // PLAYING
-                if (
-                  event.data === YTState?.PLAYING
-                ) {
-                  const duration =
-                    event.target.getDuration();
+                if (event.data === YTState?.PLAYING) {
+                  const duration = event.target.getDuration();
 
                   if (
                     typeof duration === "number" &&
+                    Number.isFinite(duration) &&
                     duration > 0
                   ) {
                     setDuration(duration);
@@ -114,18 +110,14 @@ export function Player() {
                 }
 
                 // PAUSED
-                if (
-                  event.data === YTState?.PAUSED
-                ) {
+                if (event.data === YTState?.PAUSED) {
                   usePlayerStore.setState({
                     isPlaying: false,
                   });
                 }
 
                 // ENDED
-                if (
-                  event.data === YTState?.ENDED
-                ) {
+                if (event.data === YTState?.ENDED) {
                   setCurrentTime(0);
 
                   usePlayerStore.setState({
@@ -136,54 +128,45 @@ export function Player() {
                 }
               },
 
-              // PLAYER ERROR
-              onError: (event) => {
+              onError: () => {
+                setIsBuffering(false);
               },
             },
           }
         );
       } catch (error) {
+        console.error("[ABHRITI] YouTube player error:", error);
       }
     };
 
-    // API ready callback
-    window.onYouTubeIframeAPIReady =
-      initializePlayer;
+    window.onYouTubeIframeAPIReady = initializePlayer;
 
-    // If already loaded
     if (window.YT) {
       initializePlayer();
       return;
     }
 
-    // Load API script
-    const existingScript =
-      document.getElementById(
-        "youtube-iframe-api"
-      );
+    const existingScript = document.getElementById(
+      "youtube-iframe-api"
+    );
 
     if (!existingScript) {
-      const script =
-        document.createElement("script");
+      const script = document.createElement("script");
 
       script.id = "youtube-iframe-api";
-      script.src =
-        "https://www.youtube.com/iframe_api";
-
+      script.src = "https://www.youtube.com/iframe_api";
       script.async = true;
 
       document.body.appendChild(script);
     }
-  }, []);
+  }, [setReady, setDuration, setCurrentTime, next, volume]);
 
   // =========================================================
   // LOAD CURRENT VIDEO
   // =========================================================
+
   useEffect(() => {
-    if (
-      !playerRef.current ||
-      !currentVideo
-    ) {
+    if (!playerRef.current || !currentVideo) {
       return;
     }
 
@@ -195,12 +178,15 @@ export function Player() {
     setCurrentTime(0);
     setDuration(0);
     setIsBuffering(false);
+    setIsPlayerVisible(true);
 
     try {
-      playerRef.current.loadVideoById(
-        currentVideo.id
-      );
+      playerRef.current.loadVideoById(currentVideo.id);
     } catch (error) {
+      console.error(
+        "[ABHRITI] Video loading error:",
+        error
+      );
     }
   }, [
     currentVideo,
@@ -211,16 +197,12 @@ export function Player() {
   // =========================================================
   // UPDATE TIMER
   // =========================================================
+
   useEffect(() => {
-    if (!isReady || !playerRef.current) {
-      return;
-    }
+    if (!isReady) return;
 
     const timer = window.setInterval(() => {
-      if (
-        !playerRef.current ||
-        isSeeking
-      ) {
+      if (!playerRef.current || isSeeking) {
         return;
       }
 
@@ -246,9 +228,9 @@ export function Player() {
           setDuration(duration);
         }
       } catch (error) {
-        // Ignore temporary YouTube API errors
+        // YouTube API may temporarily throw while loading
       }
-    }, 250);
+    }, 500);
 
     return () => {
       window.clearInterval(timer);
@@ -263,11 +245,9 @@ export function Player() {
   // =========================================================
   // VOLUME
   // =========================================================
+
   useEffect(() => {
-    if (
-      !playerRef.current ||
-      !isReady
-    ) {
+    if (!playerRef.current || !isReady) {
       return;
     }
 
@@ -284,6 +264,7 @@ export function Player() {
   // =========================================================
   // PLAY / PAUSE
   // =========================================================
+
   const handlePlayPause = () => {
     if (
       !playerRef.current ||
@@ -297,61 +278,91 @@ export function Player() {
         playerRef.current.getPlayerState();
 
       if (
-        state ===
-        window.YT.PlayerState.PLAYING
+        state === window.YT.PlayerState.PLAYING
       ) {
         playerRef.current.pauseVideo();
       } else {
         playerRef.current.playVideo();
+        setIsPlayerVisible(true);
       }
     } catch (error) {
-
+      console.error(
+        "[ABHRITI] Play/Pause error:",
+        error
+      );
     }
   };
 
   // =========================================================
   // SEEK
   // =========================================================
+
   const handleSeek = (event) => {
-    const newTime =
-      Number(event.target.value);
+    const newTime = Number(event.target.value);
 
     setCurrentTime(newTime);
 
     if (!playerRef.current) return;
 
     try {
-      playerRef.current.seekTo(
-        newTime,
-        true
-      );
+      playerRef.current.seekTo(newTime, true);
     } catch (error) {
+      console.error(
+        "[ABHRITI] Seek error:",
+        error
+      );
     }
   };
 
   // =========================================================
   // VOLUME CHANGE
   // =========================================================
+
   const handleVolumeChange = (event) => {
-    const newVolume =
-      Number(event.target.value);
+    const newVolume = Number(event.target.value);
 
     setVolume(newVolume);
 
-    // Directly update YouTube volume
     if (playerRef.current) {
       try {
-        playerRef.current.setVolume(
-          newVolume
-        );
+        playerRef.current.setVolume(newVolume);
       } catch (error) {
+        console.error(
+          "[ABHRITI] Volume error:",
+          error
+        );
       }
     }
   };
 
   // =========================================================
+  // CLOSE PLAYER
+  // =========================================================
+
+  const handleClosePlayer = () => {
+    setIsPlayerVisible(false);
+
+    // Stop music when closing the player
+    if (playerRef.current) {
+      try {
+        playerRef.current.pauseVideo();
+      } catch (error) {
+        console.error(
+          "[ABHRITI] Close player error:",
+          error
+        );
+      }
+    }
+
+    usePlayerStore.setState({
+      isPlaying: false,
+    });
+  };
+
+  // =========================================================
   // NO VIDEO
   // =========================================================
+
   if (!currentVideo) {
     return (
       <div
@@ -370,21 +381,21 @@ export function Player() {
   // =========================================================
   // PROGRESS %
   // =========================================================
+
   const progress =
     storeDuration > 0
       ? Math.min(
           100,
           Math.max(
             0,
-            (storeCurrentTime /
-              storeDuration) *
-              100
+            (storeCurrentTime / storeDuration) * 100
           )
         )
       : 0;
 
   return (
     <>
+      {/* Hidden YouTube player */}
       <div
         ref={containerRef}
         style={{
@@ -396,174 +407,437 @@ export function Player() {
         className="pointer-events-none"
       />
 
-      <NowPlayingExpanded isOpen={isExpandedOpen} onClose={() => setIsExpandedOpen(false)} />
-      <QueuePanel isOpen={isQueueOpen} onClose={() => setIsQueueOpen(false)} />
+      {/* Expanded Player */}
+      <NowPlayingExpanded
+        isOpen={isExpandedOpen}
+        onClose={() => setIsExpandedOpen(false)}
+      />
 
-      <motion.div
-        initial={{ y: 100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.28, ease: "easeOut" }}
-        className="fixed inset-x-0 bottom-16 z-40 px-3 pb-3 sm:px-5 md:bottom-0 md:pb-6 md:left-60"
-      >
-        <div 
-          className="relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[30px] border border-white/10 bg-[#111318]/85 px-3 py-3 shadow-[0_30px_80px_rgba(10,10,15,0.7),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-2xl transition hover:shadow-[0_30px_80px_rgba(236,72,153,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] before:absolute before:inset-x-10 before:top-0 before:h-20 before:bg-gradient-to-r before:from-violet-500/20 before:via-indigo-400/10 before:to-blue-500/15 before:blur-3xl before:content-['']"
+      {/* Queue */}
+      <QueuePanel
+        isOpen={isQueueOpen}
+        onClose={() => setIsQueueOpen(false)}
+      />
+
+      {/* =====================================================
+          PLAYER
+      ====================================================== */}
+
+      {isPlayerVisible && (
+        <motion.div
+          initial={{ y: 100, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{
+            duration: 0.28,
+            ease: "easeOut",
+          }}
+          className="
+            fixed
+            inset-x-0
+            bottom-16
+            z-40
+            px-2
+            pb-2
+            sm:px-5
+            sm:pb-3
+            md:bottom-0
+            md:left-60
+            md:pb-6
+          "
         >
-          <div className="relative flex flex-col gap-3 md:flex-row md:items-center">
-            <div className="flex min-w-0 items-center gap-3 md:flex-[1.25]">
-              <motion.div
-                animate={isPlaying ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-                transition={{ duration: 2.4, ease: "easeInOut", repeat: isPlaying ? Infinity : 0 }}
-                className="relative"
-              >
-                <div className="absolute inset-0 -z-10 rounded-[18px] bg-gradient-to-br from-violet-500/30 via-indigo-400/20 to-blue-500/25 blur-lg" />
-                <Image
-                  src={currentVideo.thumbnail}
-                  alt={currentVideo.title}
-                  width={60}
-                  height={60}
-                  className="h-14 w-14 rounded-[16px] border border-white/10 object-cover shadow-[0_12px_28px_rgba(40,40,60,0.35)]"
-                />
-              </motion.div>
+          <div
+            className="
+              relative
+              mx-auto
+              w-full
+              max-w-[1200px]
+              overflow-hidden
+              rounded-[22px]
+              sm:rounded-[30px]
+              border
+              border-white/10
+              bg-[#111318]/90
+              px-3
+              py-2.5
+              sm:px-3
+              sm:py-3
+              shadow-[0_30px_80px_rgba(10,10,15,0.7)]
+              backdrop-blur-2xl
+            "
+          >
+            {/* Background glow */}
+            <div className="pointer-events-none absolute inset-x-10 top-0 h-20 bg-gradient-to-r from-violet-500/20 via-indigo-400/10 to-blue-500/15 blur-3xl" />
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-void-text">{currentVideo.title}</p>
-                <p className="mt-0.5 truncate text-[12px] text-void-muted md:block">{currentVideo.channelTitle}</p>
-              </div>
-            </div>
+            {/* CLOSE BUTTON */}
+            <button
+              type="button"
+              aria-label="Close player"
+              onClick={handleClosePlayer}
+              className="
+                absolute
+                right-2
+                top-2
+                z-20
+                flex
+                h-7
+                w-7
+                items-center
+                justify-center
+                rounded-full
+                border
+                border-white/10
+                bg-white/5
+                text-white/60
+                transition
+                hover:bg-white/10
+                hover:text-white
+                active:scale-95
+                md:h-8
+                md:w-8
+              "
+            >
+              <X size={15} />
+            </button>
 
-            <div className="flex items-center justify-center gap-2 md:gap-3">
-              <button
-                type="button"
-                aria-label="Previous track"
-                onClick={prev}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-void-text transition hover:-translate-y-0.5 hover:bg-white/10 hover:text-white active:scale-95"
-              >
-                <SkipBack size={16} strokeWidth={2.2} />
-              </button>
+            <div className="relative flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
 
-              <motion.button
-                type="button"
-                aria-label={isPlaying ? "Pause" : "Play"}
-                onClick={handlePlayPause}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 via-violet-500 to-blue-500 text-white shadow-[0_0_24px_rgba(139,92,246,0.45)] md:h-[52px] md:w-[52px]"
-                animate={
-                  isPlaying
-                    ? { boxShadow: ["0 0 20px rgba(139,92,246,0.42)", "0 0 26px rgba(96,165,250,0.46)", "0 0 20px rgba(139,92,246,0.42)"] }
-                    : { boxShadow: "0 0 20px rgba(139,92,246,0.42)" }
-                }
-                transition={{ duration: 2.4, ease: "easeInOut", repeat: isPlaying ? Infinity : 0 }}
-              >
-                <span className="absolute inset-1 rounded-full border border-white/20" />
-                {isPlaying ? <Pause size={18} strokeWidth={2.5} /> : <Play size={18} strokeWidth={2.5} className="ml-0.5" />}
-              </motion.button>
+              {/* =================================================
+                  SONG INFO
+              ================================================= */}
 
-              <button
-                type="button"
-                aria-label="Next track"
-                onClick={next}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-void-text transition hover:-translate-y-0.5 hover:bg-white/10 hover:text-white active:scale-95"
-              >
-                <SkipForward size={16} strokeWidth={2.2} />
-              </button>
-            </div>
-
-            <div className="w-full md:min-w-[240px] md:flex-1">
-              <div className="mb-2 flex items-center justify-between gap-3 text-[11px] font-medium tracking-[0.02em]">
-                <span className="text-violet-300">{formatTime(storeCurrentTime)}</span>
-                <span className="text-void-muted">{formatTime(storeDuration)}</span>
-              </div>
-
-              <div className="relative">
-                <input
-                  aria-label="Song progress"
-                  type="range"
-                  min="0"
-                  max={storeDuration || 0}
-                  step="0.1"
-                  value={storeDuration > 0 ? Math.min(storeCurrentTime, storeDuration) : 0}
-                  onChange={handleSeek}
-                  onMouseDown={() => setIsSeeking(true)}
-                  onMouseUp={() => setIsSeeking(false)}
-                  onTouchStart={() => setIsSeeking(true)}
-                  onTouchEnd={() => setIsSeeking(false)}
-                  className="music-slider h-6 w-full cursor-pointer rounded-full"
-                  style={{ "--range-progress": `${progress}%` }}
-                />
-              </div>
-
-              {isBuffering && (
+              <div className="flex min-w-0 items-center gap-2.5 md:flex-[1.25] md:gap-3">
                 <motion.div
-                  className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/8"
-                  animate={{ opacity: [0.35, 1, 0.35] }}
-                  transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                  animate={
+                    isPlaying
+                      ? { scale: [1, 1.03, 1] }
+                      : { scale: 1 }
+                  }
+                  transition={{
+                    duration: 2.4,
+                    ease: "easeInOut",
+                    repeat: isPlaying ? Infinity : 0,
+                  }}
+                  className="relative flex-shrink-0"
                 >
-                  <motion.div
-                    className="h-full w-1/3 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-amber-200"
-                    animate={{ x: ["-35%", "180%"] }}
-                    transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }}
+                  <div className="absolute inset-0 -z-10 rounded-[14px] bg-gradient-to-br from-violet-500/30 via-indigo-400/20 to-blue-500/25 blur-lg" />
+
+                  <Image
+                    src={currentVideo.thumbnail}
+                    alt={currentVideo.title}
+                    width={52}
+                    height={52}
+                    className="
+                      h-11
+                      w-11
+                      rounded-[12px]
+                      border
+                      border-white/10
+                      object-cover
+                      shadow-[0_12px_28px_rgba(40,40,60,0.35)]
+                      sm:h-14
+                      sm:w-14
+                      sm:rounded-[16px]
+                    "
                   />
                 </motion.div>
-              )}
-            </div>
 
-            <div className="flex items-center justify-end gap-2 md:min-w-[170px]">
-              <div className="flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-void-muted" />
-                <input
-                  aria-label="Volume"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={volume}
-                  onChange={handleVolumeChange}
-                  className="music-slider music-volume h-6 w-16 cursor-pointer rounded-full sm:w-20"
-                  style={{ "--range-progress": `${volume}%` }}
-                />
+                <div className="min-w-0 flex-1 pr-8">
+                  <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-void-text sm:text-[14px]">
+                    {currentVideo.title}
+                  </p>
+
+                  <p className="mt-0.5 truncate text-[11px] text-void-muted sm:text-[12px]">
+                    {currentVideo.channelTitle}
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                aria-label="Queue"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsQueueOpen(true);
-                }}
-                className="hidden md:flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-void-text transition hover:bg-white/10"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+
+              {/* =================================================
+                  CONTROLS
+              ================================================= */}
+
+              <div className="flex items-center justify-center gap-2 md:gap-3">
+                <button
+                  type="button"
+                  aria-label="Previous track"
+                  onClick={prev}
+                  className="
+                    flex
+                    h-8
+                    w-8
+                    items-center
+                    justify-center
+                    rounded-full
+                    border
+                    border-white/10
+                    bg-white/5
+                    text-void-text
+                    transition
+                    hover:bg-white/10
+                    hover:text-white
+                    active:scale-95
+                    sm:h-10
+                    sm:w-10
+                  "
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h2m0-14h4a2 2 0 012 2v12a2 2 0 01-2 2h-4m0-14V5a2 2 0 012-2h4a2 2 0 012 2v2"
+                  <SkipBack size={15} strokeWidth={2.2} />
+                </button>
+
+                <motion.button
+                  type="button"
+                  aria-label={
+                    isPlaying ? "Pause" : "Play"
+                  }
+                  onClick={handlePlayPause}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="
+                    relative
+                    flex
+                    h-10
+                    w-10
+                    items-center
+                    justify-center
+                    rounded-full
+                    bg-gradient-to-r
+                    from-violet-500
+                    via-violet-500
+                    to-blue-500
+                    text-white
+                    shadow-[0_0_24px_rgba(139,92,246,0.45)]
+                    sm:h-[52px]
+                    sm:w-[52px]
+                  "
+                >
+                  <span className="absolute inset-1 rounded-full border border-white/20" />
+
+                  {isPlaying ? (
+                    <Pause
+                      size={17}
+                      strokeWidth={2.5}
+                    />
+                  ) : (
+                    <Play
+                      size={17}
+                      strokeWidth={2.5}
+                      className="ml-0.5"
+                    />
+                  )}
+                </motion.button>
+
+                <button
+                  type="button"
+                  aria-label="Next track"
+                  onClick={next}
+                  className="
+                    flex
+                    h-8
+                    w-8
+                    items-center
+                    justify-center
+                    rounded-full
+                    border
+                    border-white/10
+                    bg-white/5
+                    text-void-text
+                    transition
+                    hover:bg-white/10
+                    hover:text-white
+                    active:scale-95
+                    sm:h-10
+                    sm:w-10
+                  "
+                >
+                  <SkipForward
+                    size={15}
+                    strokeWidth={2.2}
                   />
-                </svg>
-              </button>
-              <button
-                type="button"
-                aria-label="Expand"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsExpandedOpen(true);
-                }}
-                className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-void-text transition hover:bg-white/10 md:hidden"
-              >
-                <ChevronUp size={18} />
-              </button>
+                </button>
+              </div>
+
+              {/* =================================================
+                  PROGRESS / TIMER
+              ================================================= */}
+
+              <div className="w-full md:min-w-[240px] md:flex-1">
+                <div className="mb-0.5 flex items-center justify-between gap-3 text-[10px] font-medium tracking-[0.02em] sm:mb-2 sm:text-[11px]">
+                  <span className="text-violet-300">
+                    {formatTime(storeCurrentTime)}
+                  </span>
+
+                  <span className="text-void-muted">
+                    {formatTime(storeDuration)}
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <input
+                    aria-label="Song progress"
+                    type="range"
+                    min="0"
+                    max={storeDuration || 0}
+                    step="0.1"
+                    value={
+                      storeDuration > 0
+                        ? Math.min(
+                            storeCurrentTime,
+                            storeDuration
+                          )
+                        : 0
+                    }
+                    onChange={handleSeek}
+                    onMouseDown={() =>
+                      setIsSeeking(true)
+                    }
+                    onMouseUp={() =>
+                      setIsSeeking(false)
+                    }
+                    onTouchStart={() =>
+                      setIsSeeking(true)
+                    }
+                    onTouchEnd={() =>
+                      setIsSeeking(false)
+                    }
+                    className="
+                      music-slider
+                      h-5
+                      w-full
+                      cursor-pointer
+                      rounded-full
+                      sm:h-6
+                    "
+                    style={{
+                      "--range-progress": `${progress}%`,
+                    }}
+                  />
+                </div>
+
+                {/* Buffering loader */}
+                {isBuffering && (
+                  <motion.div
+                    className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-white/10"
+                    animate={{
+                      opacity: [0.35, 1, 0.35],
+                    }}
+                    transition={{
+                      duration: 1.4,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    <motion.div
+                      className="h-full w-1/3 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-amber-200"
+                      animate={{
+                        x: ["-35%", "180%"],
+                      }}
+                      transition={{
+                        duration: 1.1,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                    />
+                  </motion.div>
+                )}
+              </div>
+
+              {/* =================================================
+                  VOLUME + QUEUE
+              ================================================= */}
+
+              <div className="hidden items-center justify-end gap-2 md:flex md:min-w-[170px]">
+                <div className="flex items-center gap-2">
+                  <Volume2 className="h-4 w-4 text-void-muted" />
+
+                  <input
+                    aria-label="Volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={volume}
+                    onChange={handleVolumeChange}
+                    className="music-slider music-volume h-6 w-16 cursor-pointer rounded-full sm:w-20"
+                    style={{
+                      "--range-progress": `${volume}%`,
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="Queue"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsQueueOpen(true);
+                  }}
+                  className="
+                    flex
+                    h-10
+                    w-10
+                    items-center
+                    justify-center
+                    rounded-full
+                    border
+                    border-white/10
+                    bg-white/5
+                    text-void-text
+                    transition
+                    hover:bg-white/10
+                  "
+                >
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h2m0-14h4a2 2 0 012 2v12a2 2 0 01-2 2h-4m0-14V5a2 2 0 012-2h4a2 2 0 012 2v2"
+                    />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Expand"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsExpandedOpen(true);
+                  }}
+                  className="
+                    hidden
+                    h-10
+                    w-10
+                    items-center
+                    justify-center
+                    rounded-full
+                    border
+                    border-white/10
+                    bg-white/5
+                    text-void-text
+                    transition
+                    hover:bg-white/10
+                    sm:flex
+                    md:hidden
+                  "
+                >
+                  <ChevronUp size={18} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      )}
     </>
   );
 }
+
+// =========================================================
+// FORMAT TIME
+// =========================================================
 
 function formatTime(value) {
   if (

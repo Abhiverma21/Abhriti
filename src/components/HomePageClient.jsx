@@ -106,7 +106,7 @@ export default function HomePageClient() {
             Night mode mix
           </div>
 
-          <h1 style={{ fontFamily: "var(--font-devanagari)" }} className="text-4xl sm:text-5xl leading-none tracking-[-0.04em] text-void-text md:text-7xl">
+          <h1 style={{ fontFamily: "var(--font-devanagari)" }} className="text-3xl sm:text-5xl leading-none tracking-[-0.04em] text-void-text md:text-7xl">
             तन्हाई
           </h1>
 
@@ -248,14 +248,14 @@ export default function HomePageClient() {
             ))}
           </div>
         ) : (
-          <div className="flex snap-x snap-mandatory gap-2 sm:gap-4 overflow-x-auto pb-3">
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
             {artistVideos.map((video, index) => (
               <motion.button
                 key={`${video.id}-${index}`}
                 type="button"
                 onClick={() => playQueue(artistVideos, index)}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="media-card group snap-start min-w-[160px] sm:min-w-[220px] overflow-hidden rounded-2xl bg-void-surface/40 border border-white/10 text-left transition-all duration-300 hover:border-white/20 hover:shadow-[0_20px_40px_rgba(236,72,153,0.15)]\"
+                className="media-card group snap-start min-w-[220px] overflow-hidden rounded-2xl bg-void-surface/40 border border-white/10 text-left transition-all duration-300 hover:border-white/20 hover:shadow-[0_20px_40px_rgba(236,72,153,0.15)]"
               >
                 <div className="relative overflow-hidden">
                   <Image 
