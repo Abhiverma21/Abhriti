@@ -75,12 +75,21 @@ export async function GET(request) {
     });
 
     return NextResponse.json(videos);
-  } catch {
-    const message =
-      process.env.YOUTUBE_API_KEY && process.env.YOUTUBE_API_KEY !== "REPLACE_ME"
-        ? "Unable to fetch videos right now."
-        : "Add your YouTube API key in .env.local to enable live music results.";
+  }  catch (error) {
+  console.error("SEARCH API ERROR:", error);
 
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  const message =
+    process.env.YOUTUBE_API_KEY &&
+    process.env.YOUTUBE_API_KEY !== "REPLACE_ME"
+      ? "Unable to fetch videos right now."
+      : "Add your YouTube API key to enable live music results.";
+
+  return NextResponse.json(
+    {
+      error: message,
+      details: error instanceof Error ? error.message : String(error),
+    },
+    { status: 500 }
+  );
+}
 }
