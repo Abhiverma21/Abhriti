@@ -25,7 +25,6 @@ export function Player() {
     queue,
     currentIndex,
     isPlaying,
-    isReady,
     duration: storeDuration,
     currentTime: storeCurrentTime,
     prev,
@@ -77,24 +76,65 @@ export function Player() {
             },
 
             events: {
+              // =================================================
+              // READY
+              // =================================================
+
               onReady: (event) => {
-                event.target.setVolume(volume);
-                setReady(true);
+                try {
+                  event.target.setVolume(volume);
+                  setReady(true);
+
+                  const duration =
+                    event.target.getDuration();
+
+                  if (
+                    typeof duration === "number" &&
+                    Number.isFinite(duration) &&
+                    duration > 0
+                  ) {
+                    setDuration(duration);
+                  }
+                } catch (error) {
+                  console.error(
+                    "[ABHRITI] Player ready error:",
+                    error
+                  );
+                }
               },
 
-              onStateChange: (event) => {
-                const YTState = window.YT?.PlayerState;
+              // =================================================
+              // STATE CHANGE
+              // =================================================
 
-                if (event.data === YTState?.BUFFERING) {
+              onStateChange: (event) => {
+                const YTState =
+                  window.YT?.PlayerState;
+
+                // BUFFERING
+                if (
+                  event.data ===
+                  YTState?.BUFFERING
+                ) {
                   setIsBuffering(true);
+
+                  usePlayerStore.setState({
+                    isPlaying: false,
+                  });
+
                   return;
                 }
 
+                // Stop buffering
                 setIsBuffering(false);
 
                 // PLAYING
-                if (event.data === YTState?.PLAYING) {
-                  const duration = event.target.getDuration();
+                if (
+                  event.data ===
+                  YTState?.PLAYING
+                ) {
+                  const duration =
+                    event.target.getDuration();
 
                   if (
                     typeof duration === "number" &&
@@ -107,17 +147,25 @@ export function Player() {
                   usePlayerStore.setState({
                     isPlaying: true,
                   });
+
+                  setIsPlayerVisible(true);
                 }
 
                 // PAUSED
-                if (event.data === YTState?.PAUSED) {
+                if (
+                  event.data ===
+                  YTState?.PAUSED
+                ) {
                   usePlayerStore.setState({
                     isPlaying: false,
                   });
                 }
 
                 // ENDED
-                if (event.data === YTState?.ENDED) {
+                if (
+                  event.data ===
+                  YTState?.ENDED
+                ) {
                   setCurrentTime(0);
 
                   usePlayerStore.setState({
@@ -128,45 +176,77 @@ export function Player() {
                 }
               },
 
-              onError: () => {
+              // =================================================
+              // ERROR
+              // =================================================
+
+              onError: (event) => {
+                console.error(
+                  "[ABHRITI] YouTube error:",
+                  event.data
+                );
+
                 setIsBuffering(false);
               },
             },
           }
         );
       } catch (error) {
-        console.error("[ABHRITI] YouTube player error:", error);
+        console.error(
+          "[ABHRITI] YouTube player initialization error:",
+          error
+        );
       }
     };
 
-    window.onYouTubeIframeAPIReady = initializePlayer;
+    // YouTube API callback
+    window.onYouTubeIframeAPIReady =
+      initializePlayer;
 
+    // API already loaded
     if (window.YT) {
       initializePlayer();
       return;
     }
 
-    const existingScript = document.getElementById(
-      "youtube-iframe-api"
-    );
+    // Check existing script
+    const existingScript =
+      document.getElementById(
+        "youtube-iframe-api"
+      );
 
+    // Add script
     if (!existingScript) {
-      const script = document.createElement("script");
+      const script =
+        document.createElement("script");
 
-      script.id = "youtube-iframe-api";
-      script.src = "https://www.youtube.com/iframe_api";
+      script.id =
+        "youtube-iframe-api";
+
+      script.src =
+        "https://www.youtube.com/iframe_api";
+
       script.async = true;
 
       document.body.appendChild(script);
     }
-  }, [setReady, setDuration, setCurrentTime, next, volume]);
+  }, [
+    setReady,
+    setDuration,
+    setCurrentTime,
+    next,
+    volume,
+  ]);
 
   // =========================================================
   // LOAD CURRENT VIDEO
   // =========================================================
 
   useEffect(() => {
-    if (!playerRef.current || !currentVideo) {
+    if (
+      !playerRef.current ||
+      !currentVideo
+    ) {
       return;
     }
 
@@ -181,7 +261,9 @@ export function Player() {
     setIsPlayerVisible(true);
 
     try {
-      playerRef.current.loadVideoById(currentVideo.id);
+      playerRef.current.loadVideoById(
+        currentVideo.id
+      );
     } catch (error) {
       console.error(
         "[ABHRITI] Video loading error:",
@@ -195,48 +277,58 @@ export function Player() {
   ]);
 
   // =========================================================
-  // UPDATE TIMER
+  // UPDATE SONG TIMER + PROGRESS
   // =========================================================
 
   useEffect(() => {
-    if (!isReady) return;
-
     const timer = window.setInterval(() => {
-      if (!playerRef.current || isSeeking) {
+      if (
+        !playerRef.current ||
+        isSeeking ||
+        !window.YT
+      ) {
         return;
       }
 
       try {
-        const currentTime =
-          playerRef.current.getCurrentTime();
+        const playerState =
+          playerRef.current.getPlayerState();
 
-        const duration =
-          playerRef.current.getDuration();
-
+        // Only update while song is playing
         if (
-          typeof currentTime === "number" &&
-          Number.isFinite(currentTime)
+          playerState ===
+          window.YT.PlayerState.PLAYING
         ) {
-          setCurrentTime(currentTime);
-        }
+          const currentTime =
+            playerRef.current.getCurrentTime();
 
-        if (
-          typeof duration === "number" &&
-          Number.isFinite(duration) &&
-          duration > 0
-        ) {
-          setDuration(duration);
+          const duration =
+            playerRef.current.getDuration();
+
+          if (
+            typeof currentTime === "number" &&
+            Number.isFinite(currentTime)
+          ) {
+            setCurrentTime(currentTime);
+          }
+
+          if (
+            typeof duration === "number" &&
+            Number.isFinite(duration) &&
+            duration > 0
+          ) {
+            setDuration(duration);
+          }
         }
       } catch (error) {
-        // YouTube API may temporarily throw while loading
+        // Ignore temporary YouTube API errors
       }
-    }, 500);
+    }, 250);
 
     return () => {
       window.clearInterval(timer);
     };
   }, [
-    isReady,
     isSeeking,
     setCurrentTime,
     setDuration,
@@ -247,7 +339,10 @@ export function Player() {
   // =========================================================
 
   useEffect(() => {
-    if (!playerRef.current || !isReady) {
+    if (
+      !playerRef.current ||
+      !window.YT
+    ) {
       return;
     }
 
@@ -259,7 +354,7 @@ export function Player() {
         error
       );
     }
-  }, [volume, isReady]);
+  }, [volume]);
 
   // =========================================================
   // PLAY / PAUSE
@@ -278,7 +373,8 @@ export function Player() {
         playerRef.current.getPlayerState();
 
       if (
-        state === window.YT.PlayerState.PLAYING
+        state ===
+        window.YT.PlayerState.PLAYING
       ) {
         playerRef.current.pauseVideo();
       } else {
@@ -298,14 +394,24 @@ export function Player() {
   // =========================================================
 
   const handleSeek = (event) => {
-    const newTime = Number(event.target.value);
+    const newTime =
+      Number(event.target.value);
+
+    if (!Number.isFinite(newTime)) {
+      return;
+    }
 
     setCurrentTime(newTime);
 
-    if (!playerRef.current) return;
+    if (!playerRef.current) {
+      return;
+    }
 
     try {
-      playerRef.current.seekTo(newTime, true);
+      playerRef.current.seekTo(
+        newTime,
+        true
+      );
     } catch (error) {
       console.error(
         "[ABHRITI] Seek error:",
@@ -319,13 +425,16 @@ export function Player() {
   // =========================================================
 
   const handleVolumeChange = (event) => {
-    const newVolume = Number(event.target.value);
+    const newVolume =
+      Number(event.target.value);
 
     setVolume(newVolume);
 
     if (playerRef.current) {
       try {
-        playerRef.current.setVolume(newVolume);
+        playerRef.current.setVolume(
+          newVolume
+        );
       } catch (error) {
         console.error(
           "[ABHRITI] Volume error:",
@@ -342,7 +451,6 @@ export function Player() {
   const handleClosePlayer = () => {
     setIsPlayerVisible(false);
 
-    // Stop music when closing the player
     if (playerRef.current) {
       try {
         playerRef.current.pauseVideo();
@@ -388,14 +496,23 @@ export function Player() {
           100,
           Math.max(
             0,
-            (storeCurrentTime / storeDuration) * 100
+            (storeCurrentTime /
+              storeDuration) *
+              100
           )
         )
       : 0;
 
+  // =========================================================
+  // UI
+  // =========================================================
+
   return (
     <>
-      {/* Hidden YouTube player */}
+      {/* =====================================================
+          HIDDEN YOUTUBE PLAYER
+      ====================================================== */}
+
       <div
         ref={containerRef}
         style={{
@@ -407,16 +524,26 @@ export function Player() {
         className="pointer-events-none"
       />
 
-      {/* Expanded Player */}
+      {/* =====================================================
+          EXPANDED PLAYER
+      ====================================================== */}
+
       <NowPlayingExpanded
         isOpen={isExpandedOpen}
-        onClose={() => setIsExpandedOpen(false)}
+        onClose={() =>
+          setIsExpandedOpen(false)
+        }
       />
 
-      {/* Queue */}
+      {/* =====================================================
+          QUEUE
+      ====================================================== */}
+
       <QueuePanel
         isOpen={isQueueOpen}
-        onClose={() => setIsQueueOpen(false)}
+        onClose={() =>
+          setIsQueueOpen(false)
+        }
       />
 
       {/* =====================================================
@@ -425,8 +552,14 @@ export function Player() {
 
       {isPlayerVisible && (
         <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
+          initial={{
+            y: 100,
+            opacity: 0,
+          }}
+          animate={{
+            y: 0,
+            opacity: 1,
+          }}
           transition={{
             duration: 0.28,
             ease: "easeOut",
@@ -465,14 +598,35 @@ export function Player() {
               backdrop-blur-2xl
             "
           >
-            {/* Background glow */}
-            <div className="pointer-events-none absolute inset-x-10 top-0 h-20 bg-gradient-to-r from-violet-500/20 via-indigo-400/10 to-blue-500/15 blur-3xl" />
+            {/* =================================================
+                BACKGROUND GLOW
+            ================================================= */}
 
-            {/* CLOSE BUTTON */}
+            <div
+              className="
+                pointer-events-none
+                absolute
+                inset-x-10
+                top-0
+                h-20
+                bg-gradient-to-r
+                from-violet-500/20
+                via-indigo-400/10
+                to-blue-500/15
+                blur-3xl
+              "
+            />
+
+            {/* =================================================
+                CLOSE BUTTON
+            ================================================= */}
+
             <button
               type="button"
               aria-label="Close player"
-              onClick={handleClosePlayer}
+              onClick={
+                handleClosePlayer
+              }
               className="
                 absolute
                 right-2
@@ -499,31 +653,83 @@ export function Player() {
               <X size={15} />
             </button>
 
-            <div className="relative flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+            {/* =================================================
+                MAIN PLAYER CONTENT
+            ================================================= */}
 
+            <div
+              className="
+                relative
+                flex
+                flex-col
+                gap-2
+                md:flex-row
+                md:items-center
+                md:gap-3
+              "
+            >
               {/* =================================================
                   SONG INFO
               ================================================= */}
 
-              <div className="flex min-w-0 items-center gap-2.5 md:flex-[1.25] md:gap-3">
+              <div
+                className="
+                  flex
+                  min-w-0
+                  items-center
+                  gap-2.5
+                  md:flex-[1.25]
+                  md:gap-3
+                "
+              >
                 <motion.div
                   animate={
                     isPlaying
-                      ? { scale: [1, 1.03, 1] }
-                      : { scale: 1 }
+                      ? {
+                          scale: [
+                            1,
+                            1.03,
+                            1,
+                          ],
+                        }
+                      : {
+                          scale: 1,
+                        }
                   }
                   transition={{
                     duration: 2.4,
                     ease: "easeInOut",
-                    repeat: isPlaying ? Infinity : 0,
+                    repeat:
+                      isPlaying
+                        ? Infinity
+                        : 0,
                   }}
-                  className="relative flex-shrink-0"
+                  className="
+                    relative
+                    flex-shrink-0
+                  "
                 >
-                  <div className="absolute inset-0 -z-10 rounded-[14px] bg-gradient-to-br from-violet-500/30 via-indigo-400/20 to-blue-500/25 blur-lg" />
+                  <div
+                    className="
+                      absolute
+                      inset-0
+                      -z-10
+                      rounded-[14px]
+                      bg-gradient-to-br
+                      from-violet-500/30
+                      via-indigo-400/20
+                      to-blue-500/25
+                      blur-lg
+                    "
+                  />
 
                   <Image
-                    src={currentVideo.thumbnail}
-                    alt={currentVideo.title}
+                    src={
+                      currentVideo.thumbnail
+                    }
+                    alt={
+                      currentVideo.title
+                    }
                     width={52}
                     height={52}
                     className="
@@ -541,13 +747,38 @@ export function Player() {
                   />
                 </motion.div>
 
-                <div className="min-w-0 flex-1 pr-8">
-                  <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-void-text sm:text-[14px]">
+                <div
+                  className="
+                    min-w-0
+                    flex-1
+                    pr-8
+                  "
+                >
+                  <p
+                    className="
+                      truncate
+                      text-[13px]
+                      font-semibold
+                      tracking-[-0.01em]
+                      text-void-text
+                      sm:text-[14px]
+                    "
+                  >
                     {currentVideo.title}
                   </p>
 
-                  <p className="mt-0.5 truncate text-[11px] text-void-muted sm:text-[12px]">
-                    {currentVideo.channelTitle}
+                  <p
+                    className="
+                      mt-0.5
+                      truncate
+                      text-[11px]
+                      text-void-muted
+                      sm:text-[12px]
+                    "
+                  >
+                    {
+                      currentVideo.channelTitle
+                    }
                   </p>
                 </div>
               </div>
@@ -556,7 +787,17 @@ export function Player() {
                   CONTROLS
               ================================================= */}
 
-              <div className="flex items-center justify-center gap-2 md:gap-3">
+              <div
+                className="
+                  flex
+                  items-center
+                  justify-center
+                  gap-2
+                  md:gap-3
+                "
+              >
+                {/* PREVIOUS */}
+
                 <button
                   type="button"
                   aria-label="Previous track"
@@ -580,17 +821,30 @@ export function Player() {
                     sm:w-10
                   "
                 >
-                  <SkipBack size={15} strokeWidth={2.2} />
+                  <SkipBack
+                    size={15}
+                    strokeWidth={2.2}
+                  />
                 </button>
+
+                {/* PLAY / PAUSE */}
 
                 <motion.button
                   type="button"
                   aria-label={
-                    isPlaying ? "Pause" : "Play"
+                    isPlaying
+                      ? "Pause"
+                      : "Play"
                   }
-                  onClick={handlePlayPause}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                  onClick={
+                    handlePlayPause
+                  }
+                  whileHover={{
+                    scale: 1.03,
+                  }}
+                  whileTap={{
+                    scale: 0.96,
+                  }}
                   className="
                     relative
                     flex
@@ -609,7 +863,15 @@ export function Player() {
                     sm:w-[52px]
                   "
                 >
-                  <span className="absolute inset-1 rounded-full border border-white/20" />
+                  <span
+                    className="
+                      absolute
+                      inset-1
+                      rounded-full
+                      border
+                      border-white/20
+                    "
+                  />
 
                   {isPlaying ? (
                     <Pause
@@ -624,6 +886,8 @@ export function Player() {
                     />
                   )}
                 </motion.button>
+
+                {/* NEXT */}
 
                 <button
                   type="button"
@@ -659,23 +923,54 @@ export function Player() {
                   PROGRESS / TIMER
               ================================================= */}
 
-              <div className="w-full md:min-w-[240px] md:flex-1">
-                <div className="mb-0.5 flex items-center justify-between gap-3 text-[10px] font-medium tracking-[0.02em] sm:mb-2 sm:text-[11px]">
+              <div
+                className="
+                  w-full
+                  md:min-w-[240px]
+                  md:flex-1
+                "
+              >
+                {/* TIMER */}
+
+                <div
+                  className="
+                    mb-0.5
+                    flex
+                    items-center
+                    justify-between
+                    gap-3
+                    text-[10px]
+                    font-medium
+                    tracking-[0.02em]
+                    sm:mb-2
+                    sm:text-[11px]
+                  "
+                >
                   <span className="text-violet-300">
-                    {formatTime(storeCurrentTime)}
+                    {formatTime(
+                      storeCurrentTime
+                    )}
                   </span>
 
                   <span className="text-void-muted">
-                    {formatTime(storeDuration)}
+                    {formatTime(
+                      storeDuration
+                    )}
                   </span>
                 </div>
+
+                {/* PROGRESS BAR */}
 
                 <div className="relative">
                   <input
                     aria-label="Song progress"
                     type="range"
                     min="0"
-                    max={storeDuration || 0}
+                    max={
+                      storeDuration > 0
+                        ? storeDuration
+                        : 1
+                    }
                     step="0.1"
                     value={
                       storeDuration > 0
@@ -685,7 +980,9 @@ export function Player() {
                           )
                         : 0
                     }
-                    onChange={handleSeek}
+                    onChange={
+                      handleSeek
+                    }
                     onMouseDown={() =>
                       setIsSeeking(true)
                     }
@@ -707,17 +1004,30 @@ export function Player() {
                       sm:h-6
                     "
                     style={{
-                      "--range-progress": `${progress}%`,
+                      "--range-progress":
+                        `${progress}%`,
                     }}
                   />
                 </div>
 
-                {/* Buffering loader */}
+                {/* BUFFERING */}
+
                 {isBuffering && (
                   <motion.div
-                    className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-white/10"
+                    className="
+                      mt-1
+                      h-[2px]
+                      w-full
+                      overflow-hidden
+                      rounded-full
+                      bg-white/10
+                    "
                     animate={{
-                      opacity: [0.35, 1, 0.35],
+                      opacity: [
+                        0.35,
+                        1,
+                        0.35,
+                      ],
                     }}
                     transition={{
                       duration: 1.4,
@@ -726,9 +1036,20 @@ export function Player() {
                     }}
                   >
                     <motion.div
-                      className="h-full w-1/3 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-amber-200"
+                      className="
+                        h-full
+                        w-1/3
+                        rounded-full
+                        bg-gradient-to-r
+                        from-amber-300
+                        via-amber-400
+                        to-amber-200
+                      "
                       animate={{
-                        x: ["-35%", "180%"],
+                        x: [
+                          "-35%",
+                          "180%",
+                        ],
                       }}
                       transition={{
                         duration: 1.1,
@@ -744,9 +1065,32 @@ export function Player() {
                   VOLUME + QUEUE
               ================================================= */}
 
-              <div className="hidden items-center justify-end gap-2 md:flex md:min-w-[170px]">
-                <div className="flex items-center gap-2">
-                  <Volume2 className="h-4 w-4 text-void-muted" />
+              <div
+                className="
+                  hidden
+                  items-center
+                  justify-end
+                  gap-2
+                  md:flex
+                  md:min-w-[170px]
+                "
+              >
+                {/* VOLUME */}
+
+                <div
+                  className="
+                    flex
+                    items-center
+                    gap-2
+                  "
+                >
+                  <Volume2
+                    className="
+                      h-4
+                      w-4
+                      text-void-muted
+                    "
+                  />
 
                   <input
                     aria-label="Volume"
@@ -755,13 +1099,26 @@ export function Player() {
                     max="100"
                     step="1"
                     value={volume}
-                    onChange={handleVolumeChange}
-                    className="music-slider music-volume h-6 w-16 cursor-pointer rounded-full sm:w-20"
+                    onChange={
+                      handleVolumeChange
+                    }
+                    className="
+                      music-slider
+                      music-volume
+                      h-6
+                      w-16
+                      cursor-pointer
+                      rounded-full
+                      sm:w-20
+                    "
                     style={{
-                      "--range-progress": `${volume}%`,
+                      "--range-progress":
+                        `${volume}%`,
                     }}
                   />
                 </div>
+
+                {/* QUEUE */}
 
                 <button
                   type="button"
@@ -799,6 +1156,8 @@ export function Player() {
                     />
                   </svg>
                 </button>
+
+                {/* EXPAND */}
 
                 <button
                   type="button"
@@ -847,11 +1206,13 @@ function formatTime(value) {
     return "0:00";
   }
 
-  const minutes = Math.floor(value / 60);
+  const minutes =
+    Math.floor(value / 60);
 
-  const seconds = Math.floor(value % 60)
-    .toString()
-    .padStart(2, "0");
+  const seconds =
+    Math.floor(value % 60)
+      .toString()
+      .padStart(2, "0");
 
   return `${minutes}:${seconds}`;
 }
