@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0f;
+  --foreground: #e5e5f0;
+  --void-bg: #0a0a0f;
+  --void-surface: #13131c;
+  --void-purple: #6d28d9;
+  --void-blue: #1e3a8a;
+  --void-text: #e5e5f0;
+  --void-muted: #7a7a8c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-void-bg: var(--void-bg);
+  --color-void-surface: var(--void-surface);
+  --color-void-purple: var(--void-purple);
+  --color-void-blue: var(--void-blue);
+  --color-void-text: var(--void-text);
+  --color-void-muted: var(--void-muted);
+  --font-sans: var(--font-poppins);
+  --font-mono: "SFMono-Regular", "Consolas", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(circle at top, rgba(109, 40, 217, 0.22), transparent 32%),
+    radial-gradient(circle at bottom right, rgba(30, 58, 138, 0.18), transparent 28%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-poppins), sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
