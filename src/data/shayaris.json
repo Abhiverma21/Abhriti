@@ -1,92 +1,26 @@
 [
-  {
-    "id": 1,
-    "text": "तन्हाई में भी एक सुकून है,\nजो भीड़ में कभी खो जाता है।",
-    "mood": "Tanhai",
-    "query": "tanhai shayari audio"
-  },
-  {
-    "id": 2,
-    "text": "रात की काली चाँदनी में,\nतुम्हारी यादें फिर से जगती हैं।",
-    "mood": "Raat ke Safar",
-    "query": "raat ki shayari audio"
-  },
-  {
-    "id": 3,
-    "text": "जुदाई का दर्द भी कुछ अजीब है,\nहर मुस्कान के पीछे एक सन्नाटा है।",
-    "mood": "Judaai",
-    "query": "judaai shayari audio"
-  },
-  {
-    "id": 4,
-    "text": "पुरानी यादें आँखों में बसती हैं,\nऔर दिल हर रात उनका सहारा ढूँढता है।",
-    "mood": "Purani Yaadein",
-    "query": "purani yaadein shayari audio"
-  },
-  {
-    "id": 5,
-    "text": "बारिश के साथ तेरी कमी भी भीगी है,\nहर बूंद में तेरा नाम समाया है।",
-    "mood": "Barish",
-    "query": "barish shayari audio"
-  },
-  {
-    "id": 6,
-    "text": "दिल टूटकर भी चलता है,\nक्योंकि उम्मीदें उसे संभाले हैं।",
-    "mood": "Dil Toota",
-    "query": "dil toot gaya shayari audio"
-  },
-  {
-    "id": 7,
-    "text": "एक खामोशी है जो समझती है,\nतुम्हारे चले जाने के बाद भी।",
-    "mood": "Tanhai",
-    "query": "khamoshi shayari audio"
-  },
-  {
-    "id": 8,
-    "text": "साँसों में तेरे नाम का सहारा है,\nऔर रातों में तेरी कमी का साया है।",
-    "mood": "Raat ke Safar",
-    "query": "saansein shayari audio"
-  },
-  {
-    "id": 9,
-    "text": "हर दरवाज़े पर तेरी तस्वीरें हैं,\nहालाँकि तुम अब कभी नहीं आओगे।",
-    "mood": "Judaai",
-    "query": "dard shayari audio"
-  },
-  {
-    "id": 10,
-    "text": "हसीं लम्हों को भी दर्द ने छुआ है,\nऔर हर मुस्कान में एक दरिया है।",
-    "mood": "Purani Yaadein",
-    "query": "haseen lamhe shayari audio"
-  },
-  {
-    "id": 11,
-    "text": "ये बारिश भी तेरी तरह अटकी है,\nदिल के कोने में, बिना जाने किस राह पर।",
-    "mood": "Barish",
-    "query": "barish ki shayari audio"
-  },
-  {
-    "id": 12,
-    "text": "तू नहीं है, फिर भी तेरी यादें हैं,\nइसलिए हर सुबह मुझे रुलाती हैं।",
-    "mood": "Dil Toota",
-    "query": "yaadein shayari audio"
-  },
-  {
-    "id": 13,
-    "text": "खुद से भी ज्यादा अकेलापन से डरता हूँ,\nतुझे याद करके हर पल टूट जाता हूँ।",
-    "mood": "Tanhai",
-    "query": "akelepan shayari audio"
-  },
-  {
-    "id": 14,
-    "text": "तुम्हारी कमी में रातें लंबी हैं,\nऔर सपने भी अधूरे रहते हैं।",
-    "mood": "Raat ke Safar",
-    "query": "raton ki shayari audio"
-  },
-  {
-    "id": 15,
-    "text": "कभी-कभी परछाइयाँ भी इंसान बन जाती हैं,\nऔर हम उन्हें अपना मान बैठते हैं।",
-    "mood": "Judaai",
-    "query": "parchai shayari audio"
-  }
+  { "poetId": "john-elia", "text": "Tere bin yeh raat bada satavegi, har lamha ek naya ghum layega" },
+  { "poetId": "john-elia", "text": "Khayaal bhi tere aate hain to dil se kuch choomte hue chale jaate hain" },
+  { "poetId": "john-elia", "text": "Falsepha seekh kar hum ek hakeekat samjh gaye, khushi ek khwaab hai" },
+  { "poetId": "john-elia", "text": "Jab tak zindagi hai tab tak shaayad, ek armaan bacha rehta hai" },
+  { "poetId": "tehzeeb-hafi", "text": "Naujawan ke dil mein uttha ek naiya ka sapna, saagar se bhidte ho hum" },
+  { "poetId": "tehzeeb-hafi", "text": "Tere hasrat ke hawale mujhe bahut kuch likha hai, har saans mein tera naam" },
+  { "poetId": "tehzeeb-hafi", "text": "Neend aayi to khwaab dekhe, khwaab dekhe to teri yaad aayi" },
+  { "poetId": "tehzeeb-hafi", "text": "Tera aitbar chor kar aaj hum apne aap ko dhundte hain" },
+  { "poetId": "ali-zaryoun", "text": "Ishq ek aatish hai jo raat din jalati hai, judaai ek zahar hai" },
+  { "poetId": "ali-zaryoun", "text": "Tere jaane ke baad har khushbu mujhe tujhe yaad dilati hai" },
+  { "poetId": "ali-zaryoun", "text": "Pyar ek galti thha jo maine zindagi mein ki, ab har saans se dard bahar" },
+  { "poetId": "ali-zaryoun", "text": "Mohabat mein sirf tum the, baaki sab kuch fade ho gaya" },
+  { "poetId": "munawwar-rana", "text": "Maa ne jo sapne dekhe the, unhe apni baahon mein baandh li" },
+  { "poetId": "munawwar-rana", "text": "Rishton ke sootan mein baandha hoon main, har pal unhi ke liye" },
+  { "poetId": "munawwar-rana", "text": "Khandan aur pariwar ke qisse likhe hain jinhon ne" },
+  { "poetId": "munawwar-rana", "text": "Watan ke liye jo lada, voh bhool gaya apna ghar" },
+  { "poetId": "wasi-shah", "text": "Tere hoth par likhi hai ek romantic kahanee, jo har baar padh kar dil bheeg jaata hai" },
+  { "poetId": "wasi-shah", "text": "Pyar mein tere, hum kho gaye hain, aur ab lautne ka rasta bhool gaye" },
+  { "poetId": "wasi-shah", "text": "Dardbhari raaton mein tere khayaal hi mere saath rehte hain" },
+  { "poetId": "wasi-shah", "text": "Tum meri ruhh ho, tum meri jaan ho, tum sabkuch ho meri duniya mein" },
+  { "poetId": "rahat-indori", "text": "Baghawat ek josh hai, jo zindagi mein aag laga deti hai" },
+  { "poetId": "rahat-indori", "text": "Hum jo sochte hain, voh likhte hain, aur jo likhte hain voh badal deti hai" },
+  { "poetId": "rahat-indori", "text": "Azaadi ke sapne dekhe hain, har ek naujawan ke dil mein likhe hain" },
+  { "poetId": "rahat-indori", "text": "Yeh shahar hamara hai, yeh hawa hamari hai, yeh jawan josh hamara hai" }
 ]

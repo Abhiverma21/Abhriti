@@ -1,21 +1,30 @@
-export type Video = {
-  id: string;
-  title: string;
-  channelTitle: string;
-  thumbnail: string;
-};
+/**
+ * @typedef {Object} Video
+ * @property {string} id
+ * @property {string} title
+ * @property {string} channelTitle
+ * @property {string} thumbnail
+ */
 
-type CacheEntry = {
-  expiresAt: number;
-  results: Video[];
-};
+/**
+ * @typedef {Object} CacheEntry
+ * @property {number} expiresAt
+ * @property {Video[]} results
+ */
 
-const searchCache = new Map<string, CacheEntry>();
+/** @type {Map<string, CacheEntry>} */
+const searchCache = new Map();
 
+/**
+ * Search for videos using YouTube API v3
+ * @param {string} query - Search query
+ * @param {number} [maxResults=12] - Maximum number of results
+ * @returns {Promise<Video[]>}
+ */
 export async function searchVideos(
-  query: string,
+  query,
   maxResults = 12,
-): Promise<Video[]> {
+) {
   const cleanQuery = query.trim();
   if (!cleanQuery) {
     return [];
@@ -50,16 +59,7 @@ export async function searchVideos(
     throw new Error(`YouTube API error: ${response.status} ${errorText}`);
   }
 
-  const data = (await response.json()) as {
-    items?: Array<{
-      id?: { videoId?: string };
-      snippet?: {
-        title?: string;
-        channelTitle?: string;
-        thumbnails?: Record<string, { url?: string }>;
-      };
-    }>;
-  };
+  const data = await response.json();
 
   const videos = (data.items ?? [])
     .filter(

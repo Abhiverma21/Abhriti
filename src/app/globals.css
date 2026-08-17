@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0a0f;
-  --foreground: #e5e5f0;
-  --void-bg: #0a0a0f;
-  --void-surface: #13131c;
-  --void-purple: #6d28d9;
-  --void-blue: #1e3a8a;
-  --void-text: #e5e5f0;
-  --void-muted: #7a7a8c;
+  --background: #09090d;
+  --foreground: #f5f3ff;
+  --void-bg: #09090d;
+  --void-surface: #111318;
+  --void-elevated: #181b25;
+  --void-purple: #7c3aed;
+  --void-blue: #2563eb;
+  --void-text: #f5f3ff;
+  --void-muted: #a8a9c1;
 }
 
 @theme inline {
@@ -16,6 +17,7 @@
   --color-foreground: var(--foreground);
   --color-void-bg: var(--void-bg);
   --color-void-surface: var(--void-surface);
+  --color-void-elevated: var(--void-elevated);
   --color-void-purple: var(--void-purple);
   --color-void-blue: var(--void-blue);
   --color-void-text: var(--void-text);
@@ -30,9 +32,9 @@ html {
 
 body {
   background:
-    radial-gradient(circle at top, rgba(109, 40, 217, 0.22), transparent 32%),
-    radial-gradient(circle at bottom right, rgba(30, 58, 138, 0.18), transparent 28%),
-    var(--background);
+    radial-gradient(circle at top, rgba(124, 58, 237, 0.22), transparent 24%),
+    radial-gradient(circle at bottom right, rgba(37, 99, 235, 0.16), transparent 28%),
+    linear-gradient(180deg, #09090d 0%, #0d0d14 100%);
   color: var(--foreground);
   font-family: var(--font-poppins), sans-serif;
 }
@@ -51,12 +53,125 @@ input {
   font: inherit;
 }
 
+::selection {
+  background: rgba(168, 85, 247, 0.35);
+}
+
 ::-webkit-scrollbar {
   height: 8px;
   width: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
+}
+
+@layer base {
+  a,
+  button,
+  input {
+    transition: all 200ms ease;
+  }
+}
+
+@layer utilities {
+  .content-panel {
+    background: rgba(17, 19, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(15, 15, 25, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .media-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 24px;
+    box-shadow: 0 18px 42px rgba(12, 12, 18, 0.3);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  }
+
+  .media-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(167, 139, 250, 0.35);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 22px 48px rgba(12, 12, 18, 0.42);
+  }
+
+  .music-slider {
+    --range-progress: 0%;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .music-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      rgba(196, 181, 253, 1) 0%,
+      rgba(96, 165, 250, 1) var(--range-progress),
+      rgba(255, 255, 255, 0.12) var(--range-progress),
+      rgba(255, 255, 255, 0.12) 100%
+    );
+    border: 0;
+  }
+
+  .music-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -3px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #f5f3ff 0%, #c4b5fd 100%);
+    border: 2px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.24);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .music-slider:hover::-webkit-slider-thumb,
+  .music-slider:active::-webkit-slider-thumb,
+  .music-slider:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.24);
+  }
+
+  .music-slider::-moz-range-track {
+    height: 6px;
+    border: 0;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      rgba(196, 181, 253, 1) 0%,
+      rgba(96, 165, 250, 1) var(--range-progress),
+      rgba(255, 255, 255, 0.12) var(--range-progress),
+      rgba(255, 255, 255, 0.12) 100%
+    );
+  }
+
+  .music-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.82);
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #f5f3ff 0%, #c4b5fd 100%);
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.24);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .music-slider:focus-visible {
+    outline: none;
+  }
+
+  .music-volume {
+    --range-progress: 80%;
+  }
 }

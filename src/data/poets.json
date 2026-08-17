@@ -1,0 +1,38 @@
+[
+  {
+    "id": "john-elia",
+    "name": "John Elia",
+    "bio": "Falsafiyana andaaz, dard aur tanhai ke shayar",
+    "query": "john elia shayari mushaira"
+  },
+  {
+    "id": "tehzeeb-hafi",
+    "name": "Tehzeeb Hafi",
+    "bio": "Naujawan nasl ke pasandida, dil ki baat",
+    "query": "tehzeeb hafi shayari mushaira"
+  },
+  {
+    "id": "ali-zaryoun",
+    "name": "Ali Zaryoun",
+    "bio": "Ishq aur judaai ke jazbaat",
+    "query": "ali zaryoun shayari"
+  },
+  {
+    "id": "munawwar-rana",
+    "name": "Munawwar Rana",
+    "bio": "Maa aur rishton ki shayari",
+    "query": "munawwar rana shayari mushaira"
+  },
+  {
+    "id": "wasi-shah",
+    "name": "Wasi Shah",
+    "bio": "Romantic aur dardbhari shayari",
+    "query": "wasi shah shayari"
+  },
+  {
+    "id": "rahat-indori",
+    "name": "Rahat Indori",
+    "bio": "Josh aur baghawat ke shair",
+    "query": "rahat indori shayari mushaira"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "name": "ABHRITI - Hindi Music & Shayari",
+  "short_name": "ABHRITI",
+  "description": "ABHRITI - Night vibe Hindi music and shayari app. Dard, poetry, and soul-stirring melodies.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0a0a0f",
+  "background_color": "#0a0a0f",
+  "icons": [
+    {
+      "src": "/image.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/image.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["music", "entertainment"]
+}
